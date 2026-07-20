@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yuva's Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2A4A;
+    --ink-2:#111c33;
+    --marigold:#F2A93B;
+    --marigold-dk:#d98e22;
+    --mint:#2F9C6E;
+    --chili:#D64545;
+    --paper:#FBF3E7;
+    --paper-dim:#efe4d2;
+    --charcoal:#26241F;
+    --glass:rgba(251,243,231,0.08);
+    --glass-strong:rgba(251,243,231,0.14);
+    --border-soft:rgba(251,243,231,0.18);
+    --font-display:'Baloo 2', system-ui, sans-serif;
+    --font-body:'Inter', system-ui, sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--font-body);
+    background:var(--ink);
+    color:var(--paper);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- LIVE BACKGROUND ---------- */
+  .living-sky{
+    position:fixed; inset:0; z-index:0; overflow:hidden;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(242,169,59,0.25), transparent 60%),
+      radial-gradient(1000px 700px at 110% 10%, rgba(47,156,110,0.22), transparent 55%),
+      linear-gradient(160deg, #14203a 0%, #1B2A4A 45%, #22335a 100%);
+    animation: skyShift 26s ease-in-out infinite alternate;
+  }
+  @keyframes skyShift{
+    0%{ filter:hue-rotate(0deg) brightness(1); }
+    100%{ filter:hue-rotate(-8deg) brightness(1.07); }
+  }
+  .drift-layer{ position:absolute; inset:-10% -10% -10% -10%; opacity:0.55; }
+  .drift-item{
+    position:absolute; font-size:46px; opacity:0.5; filter:drop-shadow(0 8px 18px rgba(0,0,0,0.35));
+    animation-name: driftFloat; animation-timing-function: ease-in-out; animation-iteration-count: infinite;
+  }
+  @keyframes driftFloat{
+    0%{ transform:translateY(0) translateX(0) rotate(0deg); }
+    50%{ transform:translateY(-40px) translateX(18px) rotate(8deg); }
+    100%{ transform:translateY(0) translateX(0) rotate(0deg); }
+  }
+  .grain{
+    position:absolute; inset:0; opacity:0.05; mix-blend-mode:overlay; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- LAYOUT ---------- */
+  .app{ position:relative; z-index:1; min-height:100vh; }
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px clamp(16px,4vw,48px); gap:16px; flex-wrap:wrap;
+    border-bottom:1px solid var(--border-soft);
+    backdrop-filter: blur(6px);
+    background:rgba(17,28,51,0.35);
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:42px; height:42px; border-radius:12px;
+    background:linear-gradient(135deg, var(--marigold), var(--mint));
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:800; color:var(--ink-2); font-size:20px;
+    box-shadow:0 6px 16px rgba(242,169,59,0.35);
+  }
+  .brand-text h1{ font-family:var(--font-display); font-weight:700; font-size:22px; margin:0; letter-spacing:0.2px;}
+  .brand-text p{ margin:0; font-size:12.5px; color:var(--paper-dim); opacity:0.8;}
+  .lang-select{
+    appearance:none; -webkit-appearance:none;
+    background:var(--glass-strong); color:var(--paper); border:1px solid var(--border-soft);
+    padding:10px 36px 10px 14px; border-radius:999px; font-family:var(--font-body); font-size:13.5px; font-weight:600;
+    cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23FBF3E7' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 14px center;
+  }
+  .lang-select:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible{
+    outline:2px solid var(--marigold); outline-offset:2px;
+  }
+
+  .hero{ padding:28px clamp(16px,4vw,48px) 8px; }
+  .stat-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-top:6px;}
+  .stat-card{
+    background:var(--glass); border:1px solid var(--border-soft); border-radius:16px; padding:18px 20px;
+    backdrop-filter:blur(10px);
+  }
+  .stat-card .label{ font-size:12px; text-transform:uppercase; letter-spacing:0.08em; color:var(--paper-dim); opacity:0.8;}
+  .stat-card .value{ font-family:var(--font-mono); font-size:28px; font-weight:700; margin-top:6px; }
+  .stat-card.low .value{ color:var(--chili); }
+  .stat-card.mint .value{ color:var(--mint); }
+  .stat-card.gold .value{ color:var(--marigold); }
+
+  .panel{
+    margin:24px clamp(16px,4vw,48px) 60px;
+    background:rgba(251,243,231,0.05);
+    border:1px solid var(--border-soft);
+    border-radius:22px;
+    padding:clamp(16px,3vw,28px);
+    backdrop-filter:blur(14px);
+  }
+  .controls{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:18px;}
+  .controls-left{ display:flex; gap:10px; flex-wrap:wrap; flex:1; min-width:260px;}
+  .search-box{
+    flex:1; min-width:180px; position:relative;
+  }
+  .search-box input{
+    width:100%; padding:11px 14px 11px 38px; border-radius:12px; border:1px solid var(--border-soft);
+    background:rgba(0,0,0,0.18); color:var(--paper); font-size:14px; font-family:var(--font-body);
+  }
+  .search-box input::placeholder{ color:var(--paper-dim); opacity:0.6;}
+  .search-box svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%); opacity:0.6;}
+  select.filter{
+    padding:11px 32px 11px 14px; border-radius:12px; border:1px solid var(--border-soft);
+    background:rgba(0,0,0,0.18); color:var(--paper); font-size:14px; font-family:var(--font-body); cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23FBF3E7' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 12px center; appearance:none;
+  }
+  .btn{
+    border:none; cursor:pointer; font-family:var(--font-body); font-weight:600; font-size:14px;
+    padding:11px 20px; border-radius:12px; transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn-primary{ background:linear-gradient(135deg, var(--marigold), var(--marigold-dk)); color:var(--ink-2); box-shadow:0 8px 18px rgba(242,169,59,0.28);}
+  .btn-ghost{ background:var(--glass-strong); color:var(--paper); border:1px solid var(--border-soft);}
+  .btn-danger{ background:rgba(214,69,69,0.15); color:#ffb4b4; border:1px solid rgba(214,69,69,0.4);}
+  .btn-mint{ background:linear-gradient(135deg, var(--mint), #237c58); color:#eafff5;}
+
+  /* product grid */
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:14px;}
+  .card{
+    background:rgba(0,0,0,0.16); border:1px solid var(--border-soft); border-radius:16px; padding:16px;
+    display:flex; flex-direction:column; gap:8px; position:relative; overflow:hidden;
+  }
+  .card::before{
+    content:""; position:absolute; top:0; left:0; width:5px; height:100%;
+    background:var(--tag-color, var(--mint));
+  }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .card-top h3{ margin:0; font-family:var(--font-display); font-size:17px; font-weight:600; line-height:1.25;}
+  .tag{
+    font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; white-space:nowrap;
+    background:var(--tag-color, var(--mint)); color:#0d1f16;
+  }
+  .card-meta{ display:flex; justify-content:space-between; align-items:baseline; font-family:var(--font-mono); font-size:13px; color:var(--paper-dim);}
+  .card-meta .qty{ font-size:18px; color:var(--paper); font-weight:700;}
+  .card-meta .qty.low{ color:var(--chili); }
+  .card-price{ font-family:var(--font-mono); font-size:15px; font-weight:600; color:var(--marigold);}
+  .badge-low{
+    display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:#ffd7d7;
+    background:rgba(214,69,69,0.18); border:1px solid rgba(214,69,69,0.4); padding:4px 9px; border-radius:999px; width:fit-content;
+  }
+  .card-actions{ display:flex; gap:8px; margin-top:6px;}
+  .card-actions button{ flex:1; padding:8px 10px; font-size:12.5px; border-radius:10px;}
+
+  .empty-state{ text-align:center; padding:50px 20px; color:var(--paper-dim);}
+  .empty-state svg{ opacity:0.5; margin-bottom:12px;}
+
+  /* modal */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(10,14,26,0.6); backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center; z-index:50; padding:16px;
+  }
+  .modal{
+    background:#182544; border:1px solid var(--border-soft); border-radius:20px; padding:26px;
+    width:100%; max-width:440px; max-height:90vh; overflow-y:auto;
+    box-shadow:0 30px 60px rgba(0,0,0,0.5);
+  }
+  .modal h2{ font-family:var(--font-display); margin:0 0 18px; font-size:20px;}
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--paper-dim); margin-bottom:6px;}
+  .field input, .field select{
+    width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border-soft);
+    background:rgba(0,0,0,0.22); color:var(--paper); font-size:14px; font-family:var(--font-body);
+  }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-actions{ display:flex; gap:10px; margin-top:20px; }
+  .modal-actions .btn{ flex:1; }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%);
+    background:var(--mint); color:#08221a; padding:12px 22px; border-radius:12px; font-weight:600; font-size:14px;
+    z-index:100; box-shadow:0 12px 24px rgba(0,0,0,0.3); opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+
+  footer.hint{ text-align:center; padding:0 20px 40px; font-size:12px; color:var(--paper-dim); opacity:0.6;}
+</style>
+</head>
+<body>
+
+<div class="living-sky" aria-hidden="true">
+  <div class="drift-layer" id="driftLayer"></div>
+  <div class="grain"></div>
+</div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">Y</div>
+      <div class="brand-text">
+        <h1>Yuva's Inventory</h1>
+        <p id="tagline">Neighbourhood supermarket stock, sorted.</p>
+      </div>
+    </div>
+    <select class="lang-select" id="langSelect" aria-label="Select language">
+      <option value="en">English</option>
+      <option value="hi">हिंदी</option>
+      <option value="ta">தமிழ்</option>
+      <option value="te">తెలుగు</option>
+      <option value="bn">বাংলা</option>
+      <option value="mr">मराठी</option>
+    </select>
+  </div>
+
+  <div class="hero">
+    <div class="stat-row">
+      <div class="stat-card gold">
+        <div class="label" data-i18n="totalProducts">Total products</div>
+        <div class="value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card mint">
+        <div class="label" data-i18n="totalStockValue">Total stock value</div>
+        <div class="value" id="statValue">₹0</div>
+      </div>
+      <div class="stat-card low">
+        <div class="label" data-i18n="lowStockItems">Low stock items</div>
+        <div class="value" id="statLow">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="controls">
+      <div class="controls-left">
+        <div class="search-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FBF3E7"><circle cx="11" cy="11" r="7" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="text" id="searchInput" data-i18n-ph="searchPlaceholder" placeholder="Search products...">
+        </div>
+        <select class="filter" id="categoryFilter"></select>
+      </div>
+      <button class="btn btn-primary" id="openAddBtn" data-i18n="addProduct">+ Add product</button>
+    </div>
+    <div class="grid" id="productGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FBF3E7"><path d="M3 7l1.5-3h15L21 7M3 7v12a1 1 0 001 1h16a1 1 0 001-1V7M3 7h18M9 11a3 3 0 006 0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p data-i18n="noProducts">No products found. Add your first item to the shelf.</p>
+    </div>
+  </div>
+
+  <footer class="hint">Yuva's Inventory &middot; data is stored securely for your account</footer>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" style="display:none;">
+  <div class="modal">
+    <h2 id="modalTitle" data-i18n="addProduct">Add product</h2>
+    <div class="field">
+      <label data-i18n="name">Product name</label>
+      <input type="text" id="fName" placeholder="e.g. Basmati Rice">
+    </div>
+    <div class="field">
+      <label data-i18n="category">Category</label>
+      <select id="fCategory"></select>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label data-i18n="quantity">Quantity</label>
+        <input type="number" id="fQuantity" min="0" step="0.1" placeholder="0">
+      </div>
+      <div class="field">
+        <label data-i18n="unit">Unit</label>
+        <select id="fUnit"></select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label data-i18n="pricePerUnit">Price / unit (₹)</label>
+        <input type="number" id="fPrice" min="0" step="0.01" placeholder="0">
+      </div>
+      <div class="field">
+        <label data-i18n="lowStockAt">Low stock alert at</label>
+        <input type="number" id="fThreshold" min="0" step="0.1" placeholder="5">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelBtn" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" id="saveBtn" data-i18n="save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ TRANSLATIONS ============ */
+const I18N = {
+  en:{ appName:"Yuva's Inventory", tagline:"Neighbourhood supermarket stock, sorted.",
+    totalProducts:"Total products", totalStockValue:"Total stock value", lowStockItems:"Low stock items",
+    searchPlaceholder:"Search products...", addProduct:"+ Add product", editProduct:"Edit product",
+    save:"Save", cancel:"Cancel", name:"Product name", category:"Category", quantity:"Quantity",
+    unit:"Unit", pricePerUnit:"Price / unit (₹)", lowStockAt:"Low stock alert at", noProducts:"No products found. Add your first item to the shelf.",
+    delete:"Delete", edit:"Edit", allCategories:"All categories", lowStockBadge:"Low stock",
+    savedMsg:"Saved to inventory", deletedMsg:"Product removed", confirmDelete:"Remove this product?",
+    fillRequired:"Please fill in the product name."
+  },
+  hi:{ appName:"युवा इन्वेंटरी", tagline:"आपके मोहल्ले के सुपरमार्केट का पूरा हिसाब।",
+    totalProducts:"कुल उत्पाद", totalStockValue:"कुल स्टॉक मूल्य", lowStockItems:"कम स्टॉक वाले उत्पाद",
+    searchPlaceholder:"उत्पाद खोजें...", addProduct:"+ उत्पाद जोड़ें", editProduct:"उत्पाद बदलें",
+    save:"सहेजें", cancel:"रद्द करें", name:"उत्पाद का नाम", category:"श्रेणी", quantity:"मात्रा",
+    unit:"इकाई", pricePerUnit:"मूल्य / इकाई (₹)", lowStockAt:"कम स्टॉक अलर्ट सीमा", noProducts:"कोई उत्पाद नहीं मिला। पहला उत्पाद जोड़ें।",
+    delete:"हटाएं", edit:"बदलें", allCategories:"सभी श्रेणियाँ", lowStockBadge:"कम स्टॉक",
+    savedMsg:"इन्वेंटरी में सहेजा गया", deletedMsg:"उत्पाद हटाया गया", confirmDelete:"क्या इस उत्पाद को हटाना है?",
+    fillRequired:"कृपया उत्पाद का नाम भरें।"
+  },
+  ta:{ appName:"யுவா இன்வென்டரி", tagline:"உங்கள் சூப்பர்மார்க்கெட் இருப்பு, ஒழுங்காக.",
+    totalProducts:"மொத்த பொருட்கள்", totalStockValue:"மொத்த சரக்கு மதிப்பு", lowStockItems:"குறைந்த சரக்கு பொருட்கள்",
+    searchPlaceholder:"பொருட்களைத் தேடுங்கள்...", addProduct:"+ பொருள் சேர்க்க", editProduct:"பொருளைத் திருத்து",
+    save:"சேமி", cancel:"ரத்து செய்", name:"பொருளின் பெயர்", category:"வகை", quantity:"அளவு",
+    unit:"அலகு", pricePerUnit:"விலை / அலகு (₹)", lowStockAt:"குறைந்த சரக்கு எச்சரிக்கை", noProducts:"பொருட்கள் இல்லை. முதல் பொருளைச் சேர்க்கவும்.",
+    delete:"நீக்கு", edit:"திருத்து", allCategories:"அனைத்து வகைகளும்", lowStockBadge:"குறைந்த சரக்கு",
+    savedMsg:"இன்வென்டரியில் சேமிக்கப்பட்டது", deletedMsg:"பொருள் நீக்கப்பட்டது", confirmDelete:"இந்தப் பொருளை நீக்கவா?",
+    fillRequired:"பொருளின் பெயரை நிரப்பவும்."
+  },
+  te:{ appName:"యువ ఇన్వెంటరీ", tagline:"మీ సూపర్‌మార్కెట్ నిల్వ, సర్దుకుంది.",
+    totalProducts:"మొత్తం ఉత్పత్తులు", totalStockValue:"మొత్తం స్టాక్ విలువ", lowStockItems:"తక్కువ స్టాక్ ఉత్పత్తులు",
+    searchPlaceholder:"ఉత్పత్తులను వెతకండి...", addProduct:"+ ఉత్పత్తి జోడించు", editProduct:"ఉత్పత్తిని మార్చు",
+    save:"సేవ్ చేయి", cancel:"రద్దు చేయి", name:"ఉత్పత్తి పేరు", category:"వర్గం", quantity:"పరిమాణం",
+    unit:"యూనిట్", pricePerUnit:"ధర / యూనిట్ (₹)", lowStockAt:"తక్కువ స్టాక్ హెచ్చరిక", noProducts:"ఉత్పత్తులు కనబడలేదు. మొదటి ఉత్పత్తిని జోడించండి.",
+    delete:"తొలగించు", edit:"మార్చు", allCategories:"అన్ని వర్గాలు", lowStockBadge:"తక్కువ స్టాక్",
+    savedMsg:"ఇన్వెంటరీలో సేవ్ చేయబడింది", deletedMsg:"ఉత్పత్తి తొలగించబడింది", confirmDelete:"ఈ ఉత్పత్తిని తొలగించాలా?",
+    fillRequired:"దయచేసి ఉత్పత్తి పేరు నింపండి."
+  },
+  bn:{ appName:"যুভা ইনভেন্টরি", tagline:"আপনার সুপারমার্কেটের মজুত, গোছানো।",
+    totalProducts:"মোট পণ্য", totalStockValue:"মোট স্টক মূল্য", lowStockItems:"কম স্টকের পণ্য",
+    searchPlaceholder:"পণ্য খুঁজুন...", addProduct:"+ পণ্য যোগ করুন", editProduct:"পণ্য সম্পাদনা",
+    save:"সংরক্ষণ করুন", cancel:"বাতিল", name:"পণ্যের নাম", category:"বিভাগ", quantity:"পরিমাণ",
+    unit:"একক", pricePerUnit:"মূল্য / একক (₹)", lowStockAt:"কম স্টক সতর্কতা", noProducts:"কোনো পণ্য পাওয়া যায়নি। প্রথম পণ্য যোগ করুন।",
+    delete:"মুছুন", edit:"সম্পাদনা", allCategories:"সব বিভাগ", lowStockBadge:"কম স্টক",
+    savedMsg:"ইনভেন্টরিতে সংরক্ষিত হয়েছে", deletedMsg:"পণ্য সরানো হয়েছে", confirmDelete:"এই পণ্যটি সরাতে চান?",
+    fillRequired:"পণ্যের নাম পূরণ করুন।"
+  },
+  mr:{ appName:"युवा इन्व्हेंटरी", tagline:"तुमच्या सुपरमार्केटचा साठा, नीट मांडलेला.",
+    totalProducts:"एकूण उत्पादने", totalStockValue:"एकूण साठा मूल्य", lowStockItems:"कमी साठा असलेली उत्पादने",
+    searchPlaceholder:"उत्पादने शोधा...", addProduct:"+ उत्पादन जोडा", editProduct:"उत्पादन संपादित करा",
+    save:"जतन करा", cancel:"रद्द करा", name:"उत्पादनाचे नाव", category:"श्रेणी", quantity:"प्रमाण",
+    unit:"एकक", pricePerUnit:"किंमत / एकक (₹)", lowStockAt:"कमी साठा इशारा मर्यादा", noProducts:"उत्पादने आढळली नाहीत. पहिले उत्पादन जोडा.",
+    delete:"काढा", edit:"संपादित करा", allCategories:"सर्व श्रेण्या", lowStockBadge:"कमी साठा",
+    savedMsg:"इन्व्हेंटरीमध्ये जतन केले", deletedMsg:"उत्पादन काढले गेले", confirmDelete:"हे उत्पादन काढायचे?",
+    fillRequired:"कृपया उत्पादनाचे नाव भरा."
+  }
+};
+
+const CATEGORIES = [
+  { id:"fruitsVeg", color:"#8BD17C", en:"Fruits & Vegetables", hi:"फल और सब्जियाँ", ta:"பழங்கள் & காய்கறிகள்", te:"పండ్లు & కూరగాయలు", bn:"ফল ও সবজি", mr:"फळे आणि भाज्या" },
+  { id:"dairy", color:"#FBEAA0", en:"Dairy", hi:"डेयरी", ta:"பால் பொருட்கள்", te:"పాల ఉత్పత్తులు", bn:"দুগ্ধজাত", mr:"दुग्धजन्य" },
+  { id:"bakery", color:"#F2A93B", en:"Bakery", hi:"बेकरी", ta:"பேக்கரி", te:"బేకరీ", bn:"বেকারি", mr:"बेकरी" },
+  { id:"grains", color:"#D9B87A", en:"Grains & Pulses", hi:"अनाज और दालें", ta:"தானியங்கள் & பருப்பு", te:"ధాన్యాలు & పప్పులు", bn:"শস্য ও ডাল", mr:"धान्य आणि डाळी" },
+  { id:"snacks", color:"#E58A6E", en:"Snacks", hi:"नमकीन/स्नैक्स", ta:"சிற்றுண்டி", te:"స్నాక్స్", bn:"স্ন্যাকস", mr:"स्नॅक्स" },
+  { id:"beverages", color:"#7EC8E3", en:"Beverages", hi:"पेय पदार्थ", ta:"பானங்கள்", te:"పానీయాలు", bn:"পানীয়", mr:"पेये" },
+  { id:"household", color:"#B79CED", en:"Household", hi:"घरेलू सामान", ta:"வீட்டு உபயோகம்", te:"గృహోపకరణాలు", bn:"গৃহস্থালী", mr:"घरगुती वस्तू" },
+  { id:"personalCare", color:"#F2B6C6", en:"Personal Care", hi:"पर्सनल केयर", ta:"தனிப்பட்ட பராமரிப்பு", te:"పర్సనల్ కేర్", bn:"ব্যক্তিগত যত্ন", mr:"वैयक्तिक निगा" },
+];
+
+const UNITS = [
+  { id:"kg", en:"kg", hi:"किग्रा", ta:"கிலோ", te:"కేజీ", bn:"কেজি", mr:"किलो" },
+  { id:"g", en:"gram", hi:"ग्राम", ta:"கிராம்", te:"గ్రాము", bn:"গ্রাম", mr:"ग्रॅम" },
+  { id:"l", en:"litre", hi:"लीटर", ta:"லிட்டர்", te:"లీటరు", bn:"লিটার", mr:"लिटर" },
+  { id:"pcs", en:"pcs", hi:"नग", ta:"எண்ணிக்கை", te:"పీసులు", bn:"টুকরা", mr:"नग" },
+  { id:"packet", en:"packet", hi:"पैकेट", ta:"பாக்கெட்", te:"ప్యాకెట్", bn:"প্যাকেট", mr:"पॅकेट" },
+  { id:"dozen", en:"dozen", hi:"दर्जन", ta:"டசன்", te:"డజను", bn:"ডজন", mr:"डझन" },
+];
+
+const DRIFT_EMOJIS = ["🥭","🍅","🌶️","🥦","🍞","🥛","🍚","🧅","🍋","🫘","🥕","🍊"];
+
+/* ============ STATE ============ */
+let lang = "en";
+let products = [];
+let editingId = null;
+const STORAGE_KEY = "yuva-inventory-products-v1";
+
+const seedProducts = () => ([
+  { id: crypto.randomUUID(), name:"Basmati Rice", category:"grains", quantity:18, unit:"kg", price:92, threshold:5 },
+  { id: crypto.randomUUID(), name:"Toor Dal", category:"grains", quantity:3, unit:"kg", price:130, threshold:4 },
+  { id: crypto.randomUUID(), name:"Amul Taaza Milk", category:"dairy", quantity:24, unit:"l", price:29, threshold:10 },
+  { id: crypto.randomUUID(), name:"Britannia Bread", category:"bakery", quantity:6, unit:"packet", price:45, threshold:8 },
+  { id: crypto.randomUUID(), name:"Alphonso Mango", category:"fruitsVeg", quantity:14, unit:"kg", price:180, threshold:5 },
+  { id: crypto.randomUUID(), name:"Tata Salt", category:"household", quantity:40, unit:"packet", price:24, threshold:10 },
+  { id: crypto.randomUUID(), name:"Maggi Noodles", category:"snacks", quantity:2, unit:"packet", price:14, threshold:12 },
+  { id: crypto.randomUUID(), name:"Red Chilli Powder", category:"grains", quantity:9, unit:"kg", price:210, threshold:3 },
+  { id: crypto.randomUUID(), name:"Frooti Mango Drink", category:"beverages", quantity:30, unit:"pcs", price:20, threshold:15 },
+]);
+
+/* ============ "BACKEND" LAYER (persistent key-value storage) ============ */
+async function apiGetProducts(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    return res ? JSON.parse(res.value) : null;
+  }catch(e){
+    return null;
+  }
+}
+async function apiSaveProducts(list){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(list), false);
+    return true;
+  }catch(e){
+    console.error("Storage error", e);
+    return false;
+  }
+}
+
+async function loadInventory(){
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p>Loading your inventory…</p></div>`;
+  let data = await apiGetProducts();
+  if(!data){
+    data = seedProducts();
+    await apiSaveProducts(data);
+  }
+  products = data;
+  render();
+}
+
+async function persist(){
+  await apiSaveProducts(products);
+}
+
+/* ============ RENDER HELPERS ============ */
+function t(key){ return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key; }
+function catLabel(catId){ const c = CATEGORIES.find(c=>c.id===catId); return c ? (c[lang]||c.en) : catId; }
+function catColor(catId){ const c = CATEGORIES.find(c=>c.id===catId); return c ? c.color : "#2F9C6E"; }
+function unitLabel(unitId){ const u = UNITS.find(u=>u.id===unitId); return u ? (u[lang]||u.en) : unitId; }
+
+function fillSelectOptions(){
+  const catFilter = document.getElementById("categoryFilter");
+  const fCategory = document.getElementById("fCategory");
+  const fUnit = document.getElementById("fUnit");
+
+  catFilter.innerHTML = `<option value="all">${t("allCategories")}</option>` +
+    CATEGORIES.map(c=>`<option value="${c.id}">${c[lang]||c.en}</option>`).join("");
+
+  fCategory.innerHTML = CATEGORIES.map(c=>`<option value="${c.id}">${c[lang]||c.en}</option>`).join("");
+  fUnit.innerHTML = UNITS.map(u=>`<option value="${u.id}">${u[lang]||u.en}</option>`).join("");
+}
+
+function applyStaticTranslations(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{
+    el.placeholder = t(el.getAttribute("data-i18n-ph"));
+  });
+  document.getElementById("tagline").textContent = I18N[lang].tagline;
+}
+
+function render(){
+  applyStaticTranslations();
+  fillSelectOptions();
+  renderStats();
+  renderGrid();
+}
+
+function renderStats(){
+  const total = products.length;
+  const value = products.reduce((sum,p)=> sum + (p.quantity * p.price), 0);
+  const low = products.filter(p=> p.quantity <= p.threshold).length;
+  document.getElementById("statTotal").textContent = total;
+  document.getElementById("statValue").textContent = "₹" + value.toLocaleString("en-IN", {maximumFractionDigits:0});
+  document.getElementById("statLow").textContent = low;
+}
+
+function renderGrid(){
+  const search = document.getElementById("searchInput").value.trim().toLowerCase();
+  const catFilterVal = document.getElementById("categoryFilter").value || "all";
+  const grid = document.getElementById("productGrid");
+  const empty = document.getElementById("emptyState");
+
+  let list = products.filter(p=>{
+    const matchesSearch = p.name.toLowerCase().includes(search);
+    const matchesCat = catFilterVal === "all" || p.category === catFilterVal;
+    return matchesSearch && matchesCat;
+  });
+
+  if(list.length === 0){
+    grid.innerHTML = "";
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  grid.innerHTML = list.map(p=>{
+    const isLow = p.quantity <= p.threshold;
+    return `
+    <div class="card" style="--tag-color:${catColor(p.category)}">
+      <div class="card-top">
+        <h3>${escapeHtml(p.name)}</h3>
+        <span class="tag" style="--tag-color:${catColor(p.category)}">${catLabel(p.category)}</span>
+      </div>
+      <div class="card-meta">
+        <span>${t("quantity")}</span>
+        <span class="qty ${isLow?'low':''}">${formatNum(p.quantity)} ${unitLabel(p.unit)}</span>
+      </div>
+      <div class="card-price">₹${formatNum(p.price)} / ${unitLabel(p.unit)}</div>
+      ${isLow ? `<span class="badge-low">⚠ ${t("lowStockBadge")}</span>` : ""}
+      <div class="card-actions">
+        <button class="btn btn-ghost edit-btn" data-id="${p.id}">${t("edit")}</button>
+        <button class="btn btn-danger del-btn" data-id="${p.id}">${t("delete")}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  grid.querySelectorAll(".edit-btn").forEach(b=> b.addEventListener("click", ()=> openModal(b.dataset.id)));
+  grid.querySelectorAll(".del-btn").forEach(b=> b.addEventListener("click", ()=> deleteProduct(b.dataset.id)));
+}
+
+function formatNum(n){
+  return Number(n).toLocaleString("en-IN", {maximumFractionDigits:2});
+}
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* ============ MODAL / CRUD ============ */
+function openModal(id){
+  editingId = id || null;
+  const modalTitle = document.getElementById("modalTitle");
+  modalTitle.textContent = editingId ? t("editProduct") : t("addProduct");
+
+  if(editingId){
+    const p = products.find(p=>p.id===editingId);
+    document.getElementById("fName").value = p.name;
+    document.getElementById("fCategory").value = p.category;
+    document.getElementById("fQuantity").value = p.quantity;
+    document.getElementById("fUnit").value = p.unit;
+    document.getElementById("fPrice").value = p.price;
+    document.getElementById("fThreshold").value = p.threshold;
+  } else {
+    document.getElementById("fName").value = "";
+    document.getElementById("fCategory").selectedIndex = 0;
+    document.getElementById("fQuantity").value = "";
+    document.getElementById("fUnit").selectedIndex = 0;
+    document.getElementById("fPrice").value = "";
+    document.getElementById("fThreshold").value = "";
+  }
+  document.getElementById("modalBackdrop").style.display = "flex";
+}
+function closeModal(){
+  document.getElementById("modalBackdrop").style.display = "none";
+  editingId = null;
+}
+
+async function saveProduct(){
+  const name = document.getElementById("fName").value.trim();
+  if(!name){ showToast(t("fillRequired")); return; }
+  const category = document.getElementById("fCategory").value;
+  const quantity = parseFloat(document.getElementById("fQuantity").value) || 0;
+  const unit = document.getElementById("fUnit").value;
+  const price = parseFloat(document.getElementById("fPrice").value) || 0;
+  const threshold = parseFloat(document.getElementById("fThreshold").value) || 0;
+
+  if(editingId){
+    const idx = products.findIndex(p=>p.id===editingId);
+    products[idx] = { ...products[idx], name, category, quantity, unit, price, threshold };
+  } else {
+    products.unshift({ id: crypto.randomUUID(), name, category, quantity, unit, price, threshold });
+  }
+  await persist();
+  closeModal();
+  render();
+  showToast(t("savedMsg"));
+}
+
+async function deleteProduct(id){
+  if(!confirm(t("confirmDelete"))) return;
+  products = products.filter(p=>p.id!==id);
+  await persist();
+  render();
+  showToast(t("deletedMsg"));
+}
+
+let toastTimer;
+function showToast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.classList.remove("show"), 2200);
+}
+
+/* ============ LIVE BACKGROUND SETUP ============ */
+function setupDrift(){
+  const layer = document.getElementById("driftLayer");
+  const count = 14;
+  for(let i=0;i<count;i++){
+    const span = document.createElement("span");
+    span.className = "drift-item";
+    span.textContent = DRIFT_EMOJIS[i % DRIFT_EMOJIS.length];
+    const top = Math.random()*100;
+    const left = Math.random()*100;
+    const dur = 14 + Math.random()*16;
+    const delay = Math.random()*10;
+    const size = 28 + Math.random()*34;
+    span.style.top = top+"%";
+    span.style.left = left+"%";
+    span.style.fontSize = size+"px";
+    span.style.animationDuration = dur+"s";
+    span.style.animationDelay = "-"+delay+"s";
+    layer.appendChild(span);
+  }
+}
+
+/* ============ INIT ============ */
+document.getElementById("langSelect").addEventListener("change", (e)=>{
+  lang = e.target.value;
+  render();
+});
+document.getElementById("openAddBtn").addEventListener("click", ()=> openModal(null));
+document.getElementById("cancelBtn").addEventListener("click", closeModal);
+document.getElementById("saveBtn").addEventListener("click", saveProduct);
+document.getElementById("modalBackdrop").addEventListener("click", (e)=>{
+  if(e.target.id === "modalBackdrop") closeModal();
+});
+document.getElementById("searchInput").addEventListener("input", renderGrid);
+document.getElementById("categoryFilter").addEventListener("change", renderGrid);
+
+setupDrift();
+loadInventory();
+</script>
+</body>
+</html>
